@@ -12,6 +12,16 @@ It is a small, realistic Maven project whose test suite deliberately uses every 
 | `junit5` | The same suite hand-migrated to JUnit 5 (Jupiter), the way a careful engineer would do it |
 | `openrewrite` | The raw output of the OpenRewrite JUnit 4 to 5 recipe, unedited, so you can see what automation gets right and what it leaves behind. This branch does not compile by design; see RECIPE-RESULTS.md on that branch before running it |
 
+```mermaid
+gitGraph
+    commit id: "JUnit 4 baseline"
+    branch openrewrite
+    commit id: "raw recipe output (does not compile)"
+    checkout main
+    branch junit5
+    commit id: "hand-migrated Jupiter suite"
+```
+
 Diff any two branches on GitHub with the compare URL pattern:
 
 ```
@@ -21,6 +31,10 @@ https://github.com/katyella/junit4-to-junit5-migration-demo/compare/openrewrite.
 ```
 
 The last one is the most interesting: it shows the manual cleanup still needed after the automated recipe runs.
+
+Here is what the main-to-junit5 diff looks like: six files, every change a migration change.
+
+![GitHub compare view of the main and junit5 branches showing the migration diff](docs/compare-main-junit5.png)
 
 ## Quickstart
 
