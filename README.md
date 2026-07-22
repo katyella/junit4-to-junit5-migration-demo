@@ -2,7 +2,24 @@
 
 This repo accompanies the article at https://katyella.com/blog/junit-4-to-junit-5-migration/
 
-It is a small, realistic Maven project whose test suite deliberately uses every JUnit 4 pattern the article's migration mapping table covers. You learn the migration by diffing branches, not by reading prose.
+You are on the `openrewrite` branch: the raw, unedited output of OpenRewrite's `JUnit5BestPractices` recipe, run with `rewrite-testing-frameworks` 3.2.0, the newest release that completes on this codebase (every release from 3.3.0 through 3.42.1 crashes; see below). No test source file was hand edited after the recipe ran. The single manual touch, a pom-only dependency addition the recipe's own output required to be compilable at all, is documented in [RECIPE-RESULTS.md](RECIPE-RESULTS.md).
+
+## This branch does not build, on purpose
+
+```bash
+mvn clean test
+```
+
+on this branch fails at test compilation with exactly one error, introduced by the recipe's parameterized-runner conversion:
+
+```
+InvoiceCalculatorDiscountTest.java:[42,68] incompatible types:
+java.lang.String cannot be converted to java.math.BigDecimal
+```
+
+That failure is the expected result and the point of the branch: it shows exactly what the automated recipe leaves behind for a human. The bug was deliberately left in place. [RECIPE-RESULTS.md](RECIPE-RESULTS.md) has the full account: the `AssertThrowsOnLastStatement` crash in every recipe release from 3.3.0 through the current 3.42.1, the version bisect, what 3.2.0 migrated correctly (most of it), the missing Jupiter dependency, and the compile error above.
+
+For a green build, switch branches: `main` (the JUnit 4 starting point) and `junit5` (the hand-migrated finished state) both produce `Tests run: 22, Failures: 0, Errors: 0, Skipped: 1`. CI runs on those branches and deliberately skips this one.
 
 ## Branches
 
@@ -10,7 +27,7 @@ It is a small, realistic Maven project whose test suite deliberately uses every 
 | --- | --- |
 | `main` | The starting point: JUnit 4.13.2, Mockito 4.x, JUnit 4 runners and rules |
 | `junit5` | The same suite hand-migrated to JUnit 5 (Jupiter), the way a careful engineer would do it |
-| `openrewrite` | The raw output of the OpenRewrite JUnit 4 to 5 recipe, unedited, so you can see what automation gets right and what it leaves behind. This branch does not compile by design; see RECIPE-RESULTS.md on that branch before running it |
+| `openrewrite` | This branch: the raw output of the OpenRewrite JUnit 4 to 5 recipe, unedited, so you can see what automation gets right and what it leaves behind |
 
 Diff any two branches on GitHub with the compare URL pattern:
 
@@ -22,57 +39,9 @@ https://github.com/katyella/junit4-to-junit5-migration-demo/compare/openrewrite.
 
 The last one is the most interesting: it shows the manual cleanup still needed after the automated recipe runs.
 
-## Quickstart
+## What the recipe got right on this codebase
 
-Requires JDK 21 and Maven 3.9 or newer.
-
-```bash
-git clone https://github.com/katyella/junit4-to-junit5-migration-demo.git
-cd junit4-to-junit5-migration-demo
-mvn clean test
-```
-
-Expected result: `Tests run: 22, Failures: 0, Errors: 0, Skipped: 1`. The skipped test is a deliberately `@Ignore`d test.
-
-## What is in here
-
-Three production classes, chosen so the tests need different JUnit 4 machinery:
-
-| Class | Purpose | Why it is here |
-| --- | --- | --- |
-| `InvoiceCalculator` | Pure invoice math with tiered discounts | Edge cases and boundaries, ideal for parameterized tests |
-| `ReportArchiver` | Writes and reads plain-text reports on disk | Needs temp directories, so `TemporaryFolder` is natural |
-| `PaymentProcessor` | Charges cards through a `PaymentGateway`, records to an `AuditLog` | Two collaborator interfaces, so mocking is natural |
-
-## Where each JUnit 4 pattern lives
-
-| JUnit 4 pattern | Test class |
-| --- | --- |
-| `@BeforeClass` / `@AfterClass` | `InvoiceCalculatorTest` |
-| `@Before` / `@After` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
-| `@Ignore` with a reason string | `InvoiceCalculatorTest` |
-| `@Test(expected = ...)` | `InvoiceCalculatorTest`, `PaymentProcessorTest` |
-| `@Test(timeout = ...)` | `ReportArchiverTest` |
-| `@RunWith(Parameterized.class)` with `@Parameters` | `InvoiceCalculatorDiscountTest` |
-| `@RunWith(MockitoJUnitRunner.class)` with `@Mock` / `@InjectMocks` | `PaymentProcessorTest` |
-| `@Rule ExpectedException` with a message assertion | `ReportArchiverTest` |
-| `@Rule TemporaryFolder` | `ReportArchiverTest` |
-| Hamcrest `assertThat` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
-| `assertEquals` with message-first argument order | All four test classes |
-
-## Pinned versions
-
-Versions on the `main` branch. The `junit5` branch moves the whole test stack, which is itself part of the migration lesson: junit-jupiter 5.13.4 replaces junit 4.13.2, mockito-core jumps to 5.18.0 (plus mockito-junit-jupiter), hamcrest-core 1.3 becomes hamcrest 3.0, and the byte-buddy pins are dropped because Mockito 5 manages its own. The `openrewrite` branch keeps main's versions except where the recipe or its one documented pom touch changed them. Java and the build plugins stay the same on every branch.
-
-| Component | Version |
-| --- | --- |
-| Java | 21 |
-| JUnit | 4.13.2 |
-| hamcrest-core | 1.3 |
-| mockito-core | 4.11.0 |
-| byte-buddy / byte-buddy-agent | 1.14.18 |
-| maven-compiler-plugin | 3.13.0 |
-| maven-surefire-plugin | 3.5.6 |
+Run against the `main` branch, `rewrite-testing-frameworks` 3.2.0 correctly migrated the lifecycle annotations, `@Ignore`, `@Test(expected = ...)` and `@Test(timeout = ...)`, the `MockitoJUnitRunner` runner, both rules (`TemporaryFolder`, `ExpectedException`), Hamcrest `assertThat` retargeting, and the assertion-message argument reordering. It fell short in two places: it removed `junit:junit` from the pom without adding any JUnit Jupiter artifact, and its `Parameterized` runner conversion introduced the compile error above. Full details, including the exact commands, are in [RECIPE-RESULTS.md](RECIPE-RESULTS.md).
 
 ## A note on Spring
 

@@ -1,15 +1,16 @@
 package com.katyella.demo;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -18,8 +19,8 @@ import static org.mockito.Mockito.when;
 /**
  * MockitoJUnitRunner with @Mock and @InjectMocks, plus a second expected-exception test.
  */
-@RunWith(MockitoJUnitRunner.class)
-public class PaymentProcessorTest {
+@ExtendWith(MockitoExtension.class)
+class PaymentProcessorTest {
 
     @Mock
     private PaymentGateway gateway;
@@ -31,27 +32,27 @@ public class PaymentProcessorTest {
     private PaymentProcessor processor;
 
     @Test
-    public void approvedChargeReturnsTheGatewayTransactionId() {
+    void approvedChargeReturnsTheGatewayTransactionId() {
         when(gateway.charge("tok-visa-1", new BigDecimal("25.00")))
                 .thenReturn(GatewayResponse.approved("tx-42"));
 
         String transactionId = processor.charge("tok-visa-1", new BigDecimal("25.00"));
 
-        assertEquals("transaction id should come straight from the gateway",
-                "tx-42", transactionId);
+        assertEquals("tx-42", transactionId, "transaction id should come straight from the gateway");
         verify(auditLog).record(startsWith("APPROVED"));
     }
 
-    @Test(expected = PaymentDeclinedException.class)
-    public void declinedChargeThrowsPaymentDeclinedException() {
+    @Test
+    void declinedChargeThrowsPaymentDeclinedException() {
         when(gateway.charge("tok-visa-2", new BigDecimal("9000.00")))
-                .thenReturn(GatewayResponse.declined("insufficient funds"));
+                    .thenReturn(GatewayResponse.declined("insufficient funds"));
+        assertThrows(PaymentDeclinedException.class, () ->
 
-        processor.charge("tok-visa-2", new BigDecimal("9000.00"));
+            processor.charge("tok-visa-2", new BigDecimal("9000.00")));
     }
 
     @Test
-    public void declinedChargeIsWrittenToTheAuditLog() {
+    void declinedChargeIsWrittenToTheAuditLog() {
         when(gateway.charge("tok-visa-3", new BigDecimal("75.00")))
                 .thenReturn(GatewayResponse.declined("card expired"));
 
@@ -59,14 +60,13 @@ public class PaymentProcessorTest {
             processor.charge("tok-visa-3", new BigDecimal("75.00"));
             fail("expected PaymentDeclinedException");
         } catch (PaymentDeclinedException expected) {
-            assertEquals("exception should carry the gateway reason",
-                    "payment declined: card expired", expected.getMessage());
+            assertEquals("payment declined: card expired", expected.getMessage(), "exception should carry the gateway reason");
         }
         verify(auditLog).record(startsWith("DECLINED"));
     }
 
     @Test
-    public void blankCardTokenNeverReachesTheGateway() {
+    void blankCardTokenNeverReachesTheGateway() {
         try {
             processor.charge("   ", new BigDecimal("10.00"));
             fail("expected IllegalArgumentException");
