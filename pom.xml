@@ -19,37 +19,29 @@
 
   <dependencies>
     <dependency>
-      <groupId>junit</groupId>
-      <artifactId>junit</artifactId>
-      <version>4.13.2</version>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.13.4</version>
       <scope>test</scope>
     </dependency>
-    <!-- hamcrest-core 1.3 is also a transitive dependency of junit 4.13.2;
-         declared explicitly so the version is pinned and visible -->
+    <!-- JUnit 5 no longer bundles Hamcrest, so it is declared explicitly -->
     <dependency>
       <groupId>org.hamcrest</groupId>
-      <artifactId>hamcrest-core</artifactId>
-      <version>1.3</version>
+      <artifactId>hamcrest</artifactId>
+      <version>3.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
-      <version>4.11.0</version>
+      <version>5.18.0</version>
       <scope>test</scope>
     </dependency>
-    <!-- mockito-core 4.11.0 ships byte-buddy 1.12.19, which predates JDK 21;
-         these pins upgrade byte-buddy so mocks work on Java 21 class files -->
+    <!-- provides MockitoExtension, the Jupiter replacement for MockitoJUnitRunner -->
     <dependency>
-      <groupId>net.bytebuddy</groupId>
-      <artifactId>byte-buddy</artifactId>
-      <version>1.14.18</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>net.bytebuddy</groupId>
-      <artifactId>byte-buddy-agent</artifactId>
-      <version>1.14.18</version>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+      <version>5.18.0</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -61,7 +53,7 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.13.0</version>
       </plugin>
-      <!-- surefire 3.x picks its junit47 provider automatically when junit 4.13.2 is on the classpath -->
+      <!-- surefire 3.x picks its JUnit Platform provider automatically when junit-jupiter is on the classpath -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>

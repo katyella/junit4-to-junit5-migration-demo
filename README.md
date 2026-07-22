@@ -2,7 +2,9 @@
 
 This repo accompanies the article at https://katyella.com/blog/junit-4-to-junit-5-migration/
 
-It is a small, realistic Maven project whose test suite deliberately uses every JUnit 4 pattern the article's migration mapping table covers. You learn the migration by diffing branches, not by reading prose.
+You are on the `junit5` branch: the finished state, hand-migrated to JUnit 5 (Jupiter) the way a careful engineer would do it. The runners, rules, and JUnit 4 annotations are gone, `junit-vintage-engine` is deliberately absent, and Mockito runs through `MockitoExtension`. To see the starting point and the full migration mapping table, switch to `main`.
+
+The pom pins `junit-jupiter` 5.13.4, the final JUnit 5 feature line. JUnit 6 (junit-jupiter 6.1.2 at the time of writing) is the current major release; it targets the same Jupiter API migrated to here, unifies the Platform/Jupiter/Vintage version numbers, and raises the minimum runtime to Java 17. Projects already on Java 17 or newer can land on 6.x directly with the same migration steps.
 
 ## Branches
 
@@ -29,50 +31,26 @@ Requires JDK 21 and Maven 3.9 or newer.
 ```bash
 git clone https://github.com/katyella/junit4-to-junit5-migration-demo.git
 cd junit4-to-junit5-migration-demo
+git checkout junit5
 mvn clean test
 ```
 
-Expected result: `Tests run: 22, Failures: 0, Errors: 0, Skipped: 1`. The skipped test is a deliberately `@Ignore`d test.
+Expected result: `Tests run: 22, Failures: 0, Errors: 0, Skipped: 1`, the same counts as `main`. The skipped test is a deliberately `@Disabled` test.
 
-## What is in here
+## Where each JUnit 5 replacement lives
 
-Three production classes, chosen so the tests need different JUnit 4 machinery:
-
-| Class | Purpose | Why it is here |
-| --- | --- | --- |
-| `InvoiceCalculator` | Pure invoice math with tiered discounts | Edge cases and boundaries, ideal for parameterized tests |
-| `ReportArchiver` | Writes and reads plain-text reports on disk | Needs temp directories, so `TemporaryFolder` is natural |
-| `PaymentProcessor` | Charges cards through a `PaymentGateway`, records to an `AuditLog` | Two collaborator interfaces, so mocking is natural |
-
-## Where each JUnit 4 pattern lives
-
-| JUnit 4 pattern | Test class |
+| JUnit 5 pattern | Test class |
 | --- | --- |
-| `@BeforeClass` / `@AfterClass` | `InvoiceCalculatorTest` |
-| `@Before` / `@After` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
-| `@Ignore` with a reason string | `InvoiceCalculatorTest` |
-| `@Test(expected = ...)` | `InvoiceCalculatorTest`, `PaymentProcessorTest` |
-| `@Test(timeout = ...)` | `ReportArchiverTest` |
-| `@RunWith(Parameterized.class)` with `@Parameters` | `InvoiceCalculatorDiscountTest` |
-| `@RunWith(MockitoJUnitRunner.class)` with `@Mock` / `@InjectMocks` | `PaymentProcessorTest` |
-| `@Rule ExpectedException` with a message assertion | `ReportArchiverTest` |
-| `@Rule TemporaryFolder` | `ReportArchiverTest` |
-| Hamcrest `assertThat` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
-| `assertEquals` with message-first argument order | All four test classes |
-
-## Pinned versions
-
-Versions on the `main` branch. The `junit5` branch moves the whole test stack, which is itself part of the migration lesson: junit-jupiter 5.13.4 replaces junit 4.13.2, mockito-core jumps to 5.18.0 (plus mockito-junit-jupiter), hamcrest-core 1.3 becomes hamcrest 3.0, and the byte-buddy pins are dropped because Mockito 5 manages its own. The `openrewrite` branch keeps main's versions except where the recipe or its one documented pom touch changed them. Java and the build plugins stay the same on every branch.
-
-| Component | Version |
-| --- | --- |
-| Java | 21 |
-| JUnit | 4.13.2 |
-| hamcrest-core | 1.3 |
-| mockito-core | 4.11.0 |
-| byte-buddy / byte-buddy-agent | 1.14.18 |
-| maven-compiler-plugin | 3.13.0 |
-| maven-surefire-plugin | 3.5.6 |
+| `@BeforeAll` / `@AfterAll` | `InvoiceCalculatorTest` |
+| `@BeforeEach` / `@AfterEach` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
+| `@Disabled` with a reason string | `InvoiceCalculatorTest` |
+| `assertThrows`, including message assertions on the returned exception | `InvoiceCalculatorTest`, `PaymentProcessorTest`, `ReportArchiverTest` |
+| `assertTimeout` | `ReportArchiverTest` |
+| `@ParameterizedTest` with `@CsvSource` | `InvoiceCalculatorDiscountTest` |
+| `@ExtendWith(MockitoExtension.class)` with `@Mock` / `@InjectMocks` | `PaymentProcessorTest` |
+| `@TempDir` | `ReportArchiverTest` |
+| Hamcrest `assertThat` via `org.hamcrest.MatcherAssert` | `InvoiceCalculatorTest`, `ReportArchiverTest` |
+| `assertEquals` with the message as the last argument | All four test classes |
 
 ## A note on Spring
 
